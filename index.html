@@ -326,7 +326,7 @@
   p, li { font-size: 13px; color: var(--mut); line-height: 1.55; }
   p { margin: 0 0 12px 0; }
 
-  button {
+  button, a.social-link-btn {
     background: var(--glass-elev);
     color: var(--fg);
     border: 1px solid var(--bdr);
@@ -337,13 +337,18 @@
     cursor: pointer;
     font-size: 13px;
     min-height: 38px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1), filter 0.16s ease, background 0.2s ease;
   }
 
-  button:hover { filter: brightness(1.08); transform: translateY(-1px); }
-  button:active { transform: scale(0.96); }
+  button:hover, a.social-link-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  button:active, a.social-link-btn:active { transform: scale(0.96); }
 
-  button.primary {
+  button.primary, a.social-link-btn.primary {
     background: var(--acc);
     color: #ffffff;
     border-color: rgba(255, 255, 255, 0.25);
@@ -681,7 +686,15 @@
   }
 
   .thumb.drag-over { border: 2px dashed var(--acc); transform: scale(1.03); }
-  .thumb img { width: 100%; height: 138px; object-fit: contain; background: #fff; border-radius: 10px; pointer-events: none; }
+  .thumb img {
+    width: 100%;
+    height: 138px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 10px;
+    pointer-events: none;
+    transition: transform 0.24s var(--ease-smooth);
+  }
   .name-in { width: 100%; margin-top: 7px; padding: 6px !important; font-size: 12px !important; min-height: 34px !important; text-align: center; border-radius: 10px !important; }
   .page-meta {
     margin-top: 5px;
@@ -690,7 +703,7 @@
     color: var(--dim-txt);
   }
 
-  .card-acts { position: absolute; top: 12px; right: 12px; left: 12px; display: flex; justify-content: space-between; pointer-events: none; }
+  .card-acts { position: absolute; top: 12px; right: 12px; left: 12px; display: flex; justify-content: space-between; pointer-events: none; z-index: 2; }
   .act-grp { display: flex; gap: 4px; pointer-events: auto; }
   .mini-btn {
     background: rgba(15, 23, 42, 0.78);
@@ -698,14 +711,15 @@
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 9px;
-    width: 28px;
-    height: 28px;
-    min-height: 28px;
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
     padding: 0;
-    font-size: 12px;
+    font-size: 11px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0;
   }
 
   .empty-state {
@@ -719,7 +733,7 @@
     background: var(--in);
   }
 
-  /* Preview Modal */
+  /* Modals */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -737,12 +751,30 @@
     background: var(--glass-elev);
     border: 1px solid var(--bdr);
     border-radius: 22px;
-    padding: 16px;
+    padding: 18px;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--shine);
   }
+  .credits-card { width: min(460px, 94vw); }
+  .social-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .social-box {
+    background: var(--in);
+    border: 1px solid var(--bdr);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .social-platform { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim-txt); }
+  .social-handle { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 700; color: var(--fg); margin-top: 2px; }
+  .social-url { font-size: 11.5px; color: var(--acc-bright); word-break: break-all; }
+  body.light .social-url { color: #0369a1; }
+
   .modal-img-wrap {
     flex: 1;
     overflow: auto;
@@ -758,6 +790,7 @@
     max-height: 70vh;
     object-fit: contain;
     border-radius: 8px;
+    transition: transform 0.24s var(--ease-smooth);
   }
 
   .help-tabs { display: flex; gap: 8px; margin: 10px 0 12px; flex-wrap: wrap; }
@@ -792,7 +825,7 @@
     border-radius: 999px;
     font-size: 13px;
     font-weight: 600;
-    z-index: 9000;
+    z-index: 999999;
     opacity: 0;
     pointer-events: none;
     transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.22s ease;
@@ -854,11 +887,48 @@
 
 <div id="toast"></div>
 
+<div id="creditsModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeCreditsModal()">
+  <div class="modal-card credits-card">
+    <div class="row">
+      <h3>✨ Credits &amp; Socials</h3>
+      <button onclick="playSfx('click'); closeCreditsModal()">✕ Close</button>
+    </div>
+    <p style="margin-bottom:4px">Created by <b>lxnblus</b>. Connect or copy handles below:</p>
+
+    <div class="social-list">
+      <div class="social-box">
+        <div>
+          <div class="social-platform">TikTok</div>
+          <div class="social-handle">@blus</div>
+          <div class="social-url">https://www.tiktok.com/@blus</div>
+        </div>
+        <div class="row">
+          <button style="min-height:32px; padding:5px 10px; font-size:12px" onclick="copyHandle('@blus', 'TikTok handle')">Copy</button>
+          <a class="social-link-btn primary" style="min-height:32px; padding:5px 11px; font-size:12px" href="https://www.tiktok.com/@blus" target="_blank" rel="noopener noreferrer" onclick="playSfx('tab')">Open ↗</a>
+        </div>
+      </div>
+
+      <div class="social-box">
+        <div>
+          <div class="social-platform">Instagram</div>
+          <div class="social-handle">@1larpp_gwz</div>
+          <div class="social-url">https://www.instagram.com/1larpp_gwz/</div>
+        </div>
+        <div class="row">
+          <button style="min-height:32px; padding:5px 10px; font-size:12px" onclick="copyHandle('@1larpp_gwz', 'Instagram handle')">Copy</button>
+          <a class="social-link-btn primary" style="min-height:32px; padding:5px 11px; font-size:12px" href="https://www.instagram.com/1larpp_gwz/" target="_blank" rel="noopener noreferrer" onclick="playSfx('tab')">Open ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="previewModal" class="modal-backdrop hidden" onclick="if(event.target===this) closePreviewModal()">
   <div class="modal-card">
     <div class="row">
       <h3 id="modalTitle">Page Preview</h3>
       <div class="row">
+        <button onclick="rotateModalPage()" title="Rotate 90°">↻ Rotate</button>
         <button onclick="stepModalPage(-1)" title="Previous page">◀ Prev</button>
         <button onclick="stepModalPage(1)" title="Next page">Next ▶</button>
         <button onclick="closePreviewModal()">✕ Close</button>
@@ -886,6 +956,7 @@
       <span>Doc<b>Vault</b></span>
     </div>
     <div class="row">
+      <button onclick="playSfx('click'); openCreditsModal()" title="View creator credits & socials">✨ Credits</button>
       <button onclick="playSfx('click'); toggleSound()" id="sndBtn" class="icon-active" title="Toggle UI sound effects">🔊 Sound</button>
       <button onclick="playSfx('click'); togglePanel('helpPanel')">❓ Help</button>
       <button onclick="playSfx('click'); togglePanel('setPanel')">⚙ Settings</button>
@@ -1036,7 +1107,7 @@
               <div class="step-content">
                 <ul>
                   <li>Open <b>📚 PDF Maker</b> and drop or select your downloaded PNG files.</li>
-                  <li>Reorder with <b>◀ / ▶</b> or drag &amp; drop, rename pages, and choose orientation/fit.</li>
+                  <li>Reorder with <b>◀ / ▶</b> or drag &amp; drop, rotate or rename pages, and choose orientation/fit.</li>
                   <li>Click <b>⬇ Save PDF</b> to generate your combined PDF file directly.</li>
                 </ul>
                 <div class="verify-box"><b>Checkpoint:</b> Your PDF downloads with each page in the exact order shown.</div>
@@ -1236,7 +1307,7 @@
           <input type="text" id="pdfTitle" value="DocVault_Export" placeholder="Final PDF Name" title="Filename used when saving PDF" style="width:155px">
         </div>
       </div>
-      <p>Upload your captured images, arrange pages with <b>◀ / ▶</b> or drag &amp; drop, rename any page, and export a direct multi-page PDF or individual PNGs.</p>
+      <p>Upload your captured images, arrange pages with <b>◀ / ▶</b> or drag &amp; drop, rename or rotate any page, and export a direct multi-page PDF or individual PNGs.</p>
 
       <div class="maker-toolbar">
         <div class="maker-opts">
@@ -1271,7 +1342,7 @@
   </div>
 
   <div class="footer">
-    © 2026 <b>lxnblus</b>. All rights reserved. • Made with Love 💗
+    © 2026 <b>lxnblus</b> • TikTok <a href="https://www.tiktok.com/@blus" target="_blank" rel="noopener noreferrer" style="color:var(--acc-bright)">@blus</a> • IG <a href="https://www.instagram.com/1larpp_gwz/" target="_blank" rel="noopener noreferrer" style="color:var(--acc-bright)">@1larpp_gwz</a>
   </div>
 </div>
 
@@ -1550,48 +1621,21 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
   }
 
-  let runSplashSequence = null;
-
-  function createSplashElement() {
-    const existing = $('dv-splash');
-    if (existing) existing.remove();
-
-    const div = document.createElement('div');
-    div.id = 'dv-splash';
-    div.title = 'Click anywhere to continue';
-    div.innerHTML = `
-      <div class="glass-splash-card">
-        <div class="splash-icon-ring">
-          <svg viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M30 12h44l20 20v36c0 30-32 49-34 51-2-2-32-21-34-51V16c0-2.2 1.8-4 4-4z" fill="#f8fafc" stroke="#0f294a" stroke-width="6"/>
-            <path d="M74 12v20h20z" fill="#38bdf8" stroke="#0f294a" stroke-width="5" stroke-linejoin="round"/>
-            <path d="M22 56h12v24H22z" fill="#38bdf8" stroke="#0f294a" stroke-width="5" stroke-linejoin="round"/>
-            <circle cx="60" cy="68" r="27" fill="#0a84ff" stroke="#0f294a" stroke-width="6"/>
-            <circle cx="60" cy="68" r="18" fill="#38bdf8" stroke="#0f294a" stroke-width="4"/>
-            <circle cx="60" cy="68" r="7" fill="#f8fafc" stroke="#0f294a" stroke-width="4"/>
-          </svg>
-        </div>
-        <h1 class="splash-title">DocVault</h1>
-        <div class="splash-sub">Liquid Glass Studio • Local Browser Enclave</div>
-        <div class="splash-steps" id="dv-splash-steps"></div>
-        <div class="splash-bar-track">
-          <div class="splash-bar-fill" id="dv-splash-bar"></div>
-        </div>
-        <div class="splash-hint">Tap or click anywhere to skip</div>
-      </div>
-    `;
-    document.body.appendChild(div);
-    return div;
-  }
+  let splashTimers = [];
+  let splashDismissed = false;
 
   function startSplash({ tryImmediateAudio = true, durationMs = 2100 } = {}) {
-    const splash = $('dv-splash') || createSplashElement();
+    const splash = $('dv-splash');
     const stepsEl = $('dv-splash-steps');
     const bar = $('dv-splash-bar');
     if (!splash || !stepsEl || !bar) return;
 
+    splashTimers.forEach(t => clearTimeout(t));
+    splashTimers = [];
+    splashDismissed = false;
+
     splash.classList.remove('dv-hidden');
-    stepsEl.innerHTML = '';
+    stepsEl.replaceChildren();
     bar.style.width = '0%';
 
     if (tryImmediateAudio) {
@@ -1607,34 +1651,35 @@
       { label: 'Mounting local PDF studio', tag: 'Active', pct: 100, delay: 980, sfx: 'splashReady' }
     ];
 
-    const timers = [];
-    let dismissed = false;
-
     function dismissSplash() {
-      if (dismissed) return;
-      dismissed = true;
-      timers.forEach(t => clearTimeout(t));
+      if (splashDismissed) return;
+      splashDismissed = true;
+      splashTimers.forEach(t => clearTimeout(t));
+      splashTimers = [];
       audioState.pendingSplashSound = null;
       unlockAudioFromGesture();
       playSfx('splashDismiss');
       splash.classList.add('dv-hidden');
-      setTimeout(() => splash.remove(), 580);
     }
 
     steps.forEach((s) => {
       const id = setTimeout(() => {
-        if (dismissed || !$('dv-splash-steps')) return;
+        if (splashDismissed || !$('dv-splash-steps')) return;
         const row = document.createElement('div');
-        row.innerHTML = `• ${s.label} — <span class="splash-step-ok">${s.tag}</span>`;
+        row.append('• ' + s.label + ' — ');
+        const okSpan = document.createElement('span');
+        okSpan.className = 'splash-step-ok';
+        okSpan.textContent = s.tag;
+        row.appendChild(okSpan);
         $('dv-splash-steps').appendChild(row);
         if ($('dv-splash-bar')) $('dv-splash-bar').style.width = s.pct + '%';
         playSfx(s.sfx);
       }, s.delay);
-      timers.push(id);
+      splashTimers.push(id);
     });
 
     splash.onclick = dismissSplash;
-    timers.push(setTimeout(dismissSplash, durationMs));
+    splashTimers.push(setTimeout(dismissSplash, durationMs));
   }
 
   function replaySplashWithSound() {
@@ -1643,7 +1688,19 @@
     startSplash({ tryImmediateAudio: true, durationMs: 2200 });
   }
 
-  runSplashSequence = () => startSplash({ tryImmediateAudio: true, durationMs: 2100 });
+  function openCreditsModal() {
+    $('creditsModal').classList.remove('hidden');
+  }
+
+  function closeCreditsModal() {
+    $('creditsModal').classList.add('hidden');
+  }
+
+  function copyHandle(handle, label) {
+    navigator.clipboard.writeText(handle)
+      .then(() => { playSfx('success'); showToast(`✔ Copied ${label}: ${handle}`); })
+      .catch(() => { playSfx('click'); showToast(`Copy ${handle} manually`); });
+  }
 
   function cleanName(str, fallback = 'DocVault_Page') {
     return (str.trim() || fallback).replace(/[\/:*?"<>|]/g, '_');
@@ -1890,7 +1947,8 @@
             name: f.name.replace(/\.[^/.]+$/, ''),
             src,
             w: probe.naturalWidth || 800,
-            h: probe.naturalHeight || 1100
+            h: probe.naturalHeight || 1100,
+            rot: 0
           });
           loaded++;
           if (loaded === sorted.length) {
@@ -1911,6 +1969,14 @@
     [pages[idx], pages[target]] = [pages[target], pages[idx]];
     playSfx('click');
     renderGrid();
+  }
+
+  function rotatePage(idx, deg = 90) {
+    if (!pages[idx]) return;
+    pages[idx].rot = ((pages[idx].rot || 0) + deg) % 360;
+    playSfx('toggle');
+    renderGrid();
+    if (modalIdx === idx) syncModalPreview();
   }
 
   function reversePages() {
@@ -1942,14 +2008,25 @@
     showToast('Cleared all pages');
   }
 
+  function syncModalPreview() {
+    if (modalIdx === null || !pages[modalIdx]) return;
+    const p = pages[modalIdx];
+    $('modalTitle').textContent = `Page ${modalIdx + 1} of ${pages.length} — ${p.name} (${p.rot || 0}°)`;
+    $('modalImg').src = p.src;
+    $('modalImg').style.transform = `rotate(${p.rot || 0}deg)`;
+  }
+
   function openPreviewModal(idx) {
     if (!pages[idx]) return;
     modalIdx = idx;
     playSfx('click');
-    const p = pages[idx];
-    $('modalTitle').textContent = `Page ${idx + 1} of ${pages.length} — ${p.name}`;
-    $('modalImg').src = p.src;
+    syncModalPreview();
     $('previewModal').classList.remove('hidden');
+  }
+
+  function rotateModalPage() {
+    if (modalIdx === null) return;
+    rotatePage(modalIdx, 90);
   }
 
   function stepModalPage(delta) {
@@ -1963,11 +2040,37 @@
     modalIdx = null;
   }
 
-  function downloadSingle(idx) {
+  function getRotatedDataUrl(page) {
+    return new Promise((resolve) => {
+      const rot = ((page.rot || 0) % 360 + 360) % 360;
+      const img = new Image();
+      img.onload = () => {
+        const sw = img.naturalWidth || page.w || 800;
+        const sh = img.naturalHeight || page.h || 1100;
+        const swap = rot === 90 || rot === 270;
+        const cw = swap ? sh : sw;
+        const ch = swap ? sw : sh;
+        const c = document.createElement('canvas');
+        c.width = cw;
+        c.height = ch;
+        const ctx = c.getContext('2d');
+        ctx.translate(cw / 2, ch / 2);
+        ctx.rotate((rot * Math.PI) / 180);
+        ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+        resolve({ dataUrl: c.toDataURL('image/png'), w: cw, h: ch });
+      };
+      img.onerror = () => resolve({ dataUrl: page.src, w: page.w || 800, h: page.h || 1100 });
+      img.src = page.src;
+    });
+  }
+
+  async function downloadSingle(idx) {
     const p = pages[idx];
+    if (!p) return;
     const fname = cleanName(p.name, `Page_${idx + 1}`) + '.png';
+    const rendered = await getRotatedDataUrl(p);
     const a = document.createElement('a');
-    a.href = p.src;
+    a.href = rendered.dataUrl;
     a.download = fname;
     a.click();
     playSfx('pop');
@@ -1990,33 +2093,82 @@
     renderGrid();
   }
 
-  function escHtml(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function makeMiniBtn(label, title, onClick) {
+    const b = document.createElement('button');
+    b.className = 'mini-btn';
+    b.type = 'button';
+    b.textContent = label;
+    b.title = title;
+    b.onclick = (ev) => { ev.stopPropagation(); onClick(); };
+    return b;
   }
 
   function renderGrid() {
     $('countPill').textContent = `📄 ${pages.length} / ${parseInt($('totalPages').value) || 6}`;
+    const grid = $('previewGrid');
+    grid.replaceChildren();
+
     if (!pages.length) {
-      $('previewGrid').innerHTML = `<div class="empty-state">No pages loaded yet. Upload your captured PNGs above to arrange, rename, and export as PDF.</div>`;
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'No pages loaded yet. Upload your captured PNGs above to arrange, rotate, rename, and export as PDF.';
+      grid.appendChild(empty);
       return;
     }
-    $('previewGrid').innerHTML = pages.map((p, i) => `
-      <div class="thumb" style="animation-delay:${Math.min(i * 0.04, 0.4)}s" draggable="true" ondragstart="dragIdx=${i}" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="this.classList.remove('drag-over'); dropCard(event, ${i})">
-        <div class="card-acts">
-          <div class="act-grp">
-            <button class="mini-btn" onclick="movePage(${i}, -1)" title="Move Left">◀</button>
-            <button class="mini-btn" onclick="movePage(${i}, 1)" title="Move Right">▶</button>
-          </div>
-          <div class="act-grp">
-            <button class="mini-btn" onclick="openPreviewModal(${i})" title="Preview page">👁</button>
-            <button class="mini-btn" onclick="downloadSingle(${i})" title="Download renamed PNG">⬇</button>
-            <button class="mini-btn" onclick="pages.splice(${i}, 1); renderGrid(); playSfx('remove')" title="Remove">✕</button>
-          </div>
-        </div>
-        <img src="${p.src}" alt="Page ${i + 1}">
-        <input class="name-in" value="${escHtml(p.name)}" onfocus="this.parentElement.draggable=false" onblur="this.parentElement.draggable=true" oninput="pages[${i}].name=this.value" title="Click to rename file">
-        <div class="page-meta">#${i + 1}${p.w && p.h ? ` • ${p.w}×${p.h}` : ''}</div>
-      </div>`).join('');
+
+    pages.forEach((p, i) => {
+      const card = document.createElement('div');
+      card.className = 'thumb';
+      card.style.animationDelay = `${Math.min(i * 0.04, 0.4)}s`;
+      card.draggable = true;
+      card.ondragstart = () => { dragIdx = i; };
+      card.ondragover = (ev) => { ev.preventDefault(); card.classList.add('drag-over'); };
+      card.ondragleave = () => { card.classList.remove('drag-over'); };
+      card.ondrop = (ev) => { card.classList.remove('drag-over'); dropCard(ev, i); };
+
+      const acts = document.createElement('div');
+      acts.className = 'card-acts';
+
+      const leftGrp = document.createElement('div');
+      leftGrp.className = 'act-grp';
+      leftGrp.appendChild(makeMiniBtn('◀', 'Move Left', () => movePage(i, -1)));
+      leftGrp.appendChild(makeMiniBtn('▶', 'Move Right', () => movePage(i, 1)));
+      leftGrp.appendChild(makeMiniBtn('↻', 'Rotate 90°', () => rotatePage(i, 90)));
+
+      const rightGrp = document.createElement('div');
+      rightGrp.className = 'act-grp';
+      rightGrp.appendChild(makeMiniBtn('👁', 'Preview page', () => openPreviewModal(i)));
+      rightGrp.appendChild(makeMiniBtn('⬇', 'Download renamed PNG', () => downloadSingle(i)));
+      rightGrp.appendChild(makeMiniBtn('✕', 'Remove', () => { pages.splice(i, 1); renderGrid(); playSfx('remove'); }));
+
+      acts.appendChild(leftGrp);
+      acts.appendChild(rightGrp);
+
+      const img = document.createElement('img');
+      img.src = p.src;
+      img.alt = `Page ${i + 1}`;
+      img.style.transform = `rotate(${p.rot || 0}deg)`;
+
+      const nameIn = document.createElement('input');
+      nameIn.className = 'name-in';
+      nameIn.value = p.name;
+      nameIn.title = 'Click to rename file';
+      nameIn.onfocus = () => { card.draggable = false; };
+      nameIn.onblur = () => { card.draggable = true; };
+      nameIn.oninput = () => { pages[i].name = nameIn.value; };
+
+      const meta = document.createElement('div');
+      meta.className = 'page-meta';
+      const rotTag = (p.rot || 0) ? ` • ${p.rot}°` : '';
+      const dimTag = p.w && p.h ? ` • ${p.w}×${p.h}` : '';
+      meta.textContent = `#${i + 1}${dimTag}${rotTag}`;
+
+      card.appendChild(acts);
+      card.appendChild(img);
+      card.appendChild(nameIn);
+      card.appendChild(meta);
+      grid.appendChild(card);
+    });
   }
 
   function syncFitFromMaker(val) {
@@ -2039,16 +2191,9 @@
         let doc = null;
 
         for (let i = 0; i < pages.length; i++) {
-          const p = pages[i];
-          const img = await new Promise((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = reject;
-            el.src = p.src;
-          });
-
-          const natW = img.naturalWidth || p.w || 800;
-          const natH = img.naturalHeight || p.h || 1100;
+          const rendered = await getRotatedDataUrl(pages[i]);
+          const natW = rendered.w || 800;
+          const natH = rendered.h || 1100;
           let orientation = 'portrait';
 
           if (orientPref === 'portrait' || orientPref === 'landscape') {
@@ -2078,8 +2223,7 @@
           const x = (pageW - drawW) / 2;
           const y = (pageH - drawH) / 2;
 
-          const fmt = p.src.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
-          doc.addImage(p.src, fmt, x, y, drawW, drawH);
+          doc.addImage(rendered.dataUrl, 'PNG', x, y, drawW, drawH);
         }
 
         if (doc) {
@@ -2101,10 +2245,20 @@
     playSfx('chime');
     const orig = document.title;
     document.title = customTitle;
-    $('printArea').innerHTML = pages.map(p => `<div class="print-page"><img src="${p.src}"></div>`).join('');
+    const area = $('printArea');
+    area.replaceChildren();
+    pages.forEach(p => {
+      const wrap = document.createElement('div');
+      wrap.className = 'print-page';
+      const img = document.createElement('img');
+      img.src = p.src;
+      img.style.transform = `rotate(${p.rot || 0}deg)`;
+      wrap.appendChild(img);
+      area.appendChild(wrap);
+    });
     window.onafterprint = () => {
       document.title = orig;
-      $('printArea').innerHTML = '';
+      area.replaceChildren();
     };
     setTimeout(() => window.print(), 200);
   }
@@ -2200,6 +2354,10 @@
   });
 
   window.addEventListener('keydown', e => {
+    if ($('creditsModal') && !$('creditsModal').classList.contains('hidden')) {
+      if (e.key === 'Escape') closeCreditsModal();
+      return;
+    }
     if ($('previewModal') && !$('previewModal').classList.contains('hidden')) {
       if (e.key === 'Escape') closePreviewModal();
       if (e.key === 'ArrowLeft') stepModalPage(-1);
@@ -2226,7 +2384,7 @@
       const wall = localStorage.getItem('dv_wall');
       if (wall) $('bgLayer').style.backgroundImage = `url(${wall})`;
     } catch (e) {}
-    if (typeof runSplashSequence === 'function') runSplashSequence();
+    startSplash({ tryImmediateAudio: true, durationMs: 2100 });
     updateAllCode();
     renderGrid();
     updateTutorialProgress();
