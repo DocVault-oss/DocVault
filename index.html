@@ -1,0 +1,1078 @@
+<!-- Copyright (c) 2026 lxnblus@2026. All rights reserved. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DocVault</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 130'%3E%3Cpath d='M30 12h44l20 20v36c0 30-32 49-34 51-2-2-32-21-34-51V16c0-2.2 1.8-4 4-4z' fill='%23f8fafc' stroke='%230f294a' stroke-width='6'/%3E%3Cpath d='M74 12v20h20z' fill='%230ea5e9' stroke='%230f294a' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M22 56h12v24H22z' fill='%2338bdf8' stroke='%230f294a' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='60' cy='68' r='27' fill='%230284c7' stroke='%230f294a' stroke-width='6'/%3E%3Ccircle cx='60' cy='68' r='18' fill='%2338bdf8' stroke='%230f294a' stroke-width='4'/%3E%3Ccircle cx='60' cy='68' r='7' fill='%23f8fafc' stroke='%230f294a' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: radial-gradient(circle at top left, #1e1b4b, #090a0f 65%);
+    --card: rgba(20, 24, 34, 0.72);
+    --in: rgba(12, 15, 22, 0.68);
+    --bdr: rgba(255, 255, 255, 0.13);
+    --fg: #f8fafc;
+    --mut: #94a3b8;
+    --acc: #0ea5e9;
+    --sec: rgba(255, 255, 255, 0.08);
+    --fit: contain;
+    --blur: 0px;
+    --dim: 0.35;
+  }
+  .light {
+    --bg: radial-gradient(circle at top left, #e0f2fe, #f8fafc 70%);
+    --card: rgba(255, 255, 255, 0.78);
+    --in: rgba(241, 245, 249, 0.86);
+    --bdr: rgba(15, 23, 42, 0.12);
+    --fg: #0f172a;
+    --mut: #475569;
+    --sec: rgba(15, 23, 42, 0.07);
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg); background-attachment: fixed; color: var(--fg);
+    margin: 0; padding: 20px 14px 40px; min-height: 100vh; display: flex; justify-content: center;
+    overflow-x: hidden; transition: color 0.25s;
+  }
+
+  /* Custom Wallpaper & Ambient Orbs */
+  #bgLayer {
+    position: fixed; inset: -30px; z-index: -3;
+    background-size: cover; background-position: center;
+    filter: blur(var(--blur)); transform: scale(1.06);
+    transition: filter 0.2s ease, background-image 0.35s ease;
+    pointer-events: none;
+  }
+  #dimLayer {
+    position: fixed; inset: 0; z-index: -2;
+    background: rgba(5, 8, 15, var(--dim));
+    transition: background 0.2s ease;
+    pointer-events: none;
+  }
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.28; z-index: -1;
+    pointer-events: none; animation: floatOrb 16s ease-in-out infinite alternate;
+  }
+  .orb1 { width: 320px; height: 320px; background: var(--acc); top: -80px; left: -60px; }
+  .orb2 { width: 280px; height: 280px; background: #6366f1; bottom: -60px; right: -40px; animation-delay: -7s; }
+  @keyframes floatOrb {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(45px, 35px) scale(1.15); }
+  }
+
+  /* Startup Splash Screen */
+  #dv-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: radial-gradient(circle at 50% 45%, #071329 0%, #020611 75%, #010308 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.65s ease;
+  }
+
+  #dv-splash.dv-hidden {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(8px);
+    pointer-events: none;
+  }
+
+  #dv-matrix-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.42;
+  }
+
+  .dv-scanlines {
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(0, 212, 255, 0.03) 0px,
+        rgba(0, 212, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 4px
+      ),
+      radial-gradient(circle at center, transparent 40%, rgba(1, 4, 12, 0.85) 100%);
+    pointer-events: none;
+  }
+
+  .dv-hud-box {
+    position: relative;
+    z-index: 2;
+    width: min(440px, 90vw);
+    padding: 32px 28px 26px;
+    background: rgba(6, 16, 36, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 14px;
+    box-shadow:
+      0 0 50px rgba(0, 174, 255, 0.18),
+      inset 0 0 24px rgba(14, 165, 233, 0.08);
+    backdrop-filter: blur(12px);
+    text-align: center;
+  }
+
+  .dv-hud-box::before,
+  .dv-hud-box::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: #00e5ff;
+    border-style: solid;
+    pointer-events: none;
+  }
+  .dv-hud-box::before {
+    top: -2px;
+    left: -2px;
+    border-width: 2px 0 0 2px;
+    border-top-left-radius: 6px;
+  }
+  .dv-hud-box::after {
+    bottom: -2px;
+    right: -2px;
+    border-width: 0 2px 2px 0;
+    border-bottom-right-radius: 6px;
+  }
+
+  .dv-sys-tag {
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    color: #38bdf8;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    opacity: 0.85;
+  }
+
+  .dv-emblem-wrap {
+    position: relative;
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 18px;
+    display: grid;
+    place-items: center;
+  }
+
+  .dv-radar-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(0, 229, 255, 0.55);
+    animation: dvSpinSlow 9s linear infinite;
+  }
+
+  .dv-radar-ring-inner {
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    border-top-color: #00e5ff;
+    animation: dvSpinRev 4.5s linear infinite;
+  }
+
+  .dv-vault-svg {
+    width: 68px;
+    height: 74px;
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 0 14px rgba(0, 212, 255, 0.65));
+    animation: dvPulseGlow 2.4s ease-in-out infinite;
+  }
+
+  .dv-glitch-title {
+    position: relative;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: #e0f2fe;
+    text-shadow: 0 0 16px rgba(0, 212, 255, 0.6);
+    margin: 0 0 6px;
+  }
+
+  .dv-glitch-title::before,
+  .dv-glitch-title::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.8;
+  }
+
+  .dv-glitch-title::before {
+    color: #00e5ff;
+    z-index: -1;
+    animation: dvGlitch1 2.2s infinite linear alternate-reverse;
+  }
+
+  .dv-glitch-title::after {
+    color: #3b82f6;
+    z-index: -2;
+    animation: dvGlitch2 1.8s infinite linear alternate-reverse;
+  }
+
+  .dv-sub-version {
+    font-size: 11px;
+    color: #7dd3fc;
+    letter-spacing: 0.16em;
+    margin-bottom: 18px;
+    opacity: 0.8;
+  }
+
+  .dv-terminal {
+    background: rgba(2, 8, 22, 0.82);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #93c5fd;
+    min-height: 82px;
+    margin-bottom: 16px;
+  }
+
+  .dv-term-line {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .dv-term-ok {
+    color: #00e5ff;
+    font-weight: 700;
+  }
+
+  .dv-progress-track {
+    width: 100%;
+    height: 5px;
+    background: rgba(15, 23, 42, 0.9);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+
+  .dv-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #1d4ed8, #0ea5e9, #00e5ff);
+    box-shadow: 0 0 12px #00e5ff;
+    transition: width 0.22s ease-out;
+  }
+
+  .dv-skip-hint {
+    margin-top: 12px;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    color: rgba(148, 163, 184, 0.75);
+    text-transform: uppercase;
+  }
+
+  @keyframes dvSpinSlow { to { transform: rotate(360deg); } }
+  @keyframes dvSpinRev { to { transform: rotate(-360deg); } }
+  @keyframes dvPulseGlow {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.55)); }
+    50% { transform: scale(1.06); filter: drop-shadow(0 0 22px rgba(0, 229, 255, 0.9)); }
+  }
+  @keyframes dvGlitch1 {
+    0%, 90% { clip-path: inset(0 0 0 0); transform: translate(0); }
+    92% { clip-path: inset(15% 0 65% 0); transform: translate(-3px, 1px); }
+    96% { clip-path: inset(60% 0 10% 0); transform: translate(3px, -1px); }
+    100% { clip-path: inset(0 0 0 0); transform: translate(0); }
+  }
+  @keyframes dvGlitch2 {
+    0%, 88% { clip-path: inset(0 0 0 0); transform: translate(0); }
+    91% { clip-path: inset(50% 0 20% 0); transform: translate(3px, 1px); }
+    95% { clip-path: inset(10% 0 70% 0); transform: translate(-2px, -1px); }
+    100% { clip-path: inset(0 0 0 0); transform: translate(0); }
+  }
+
+  /* Layout & Glass Cards */
+  .wrap { width: 100%; max-width: 820px; position: relative; z-index: 1; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; letter-spacing: -0.4px; }
+  .brand svg { width: 36px; height: 38px; filter: drop-shadow(0 4px 10px rgba(14,165,233,0.35)); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .brand:hover svg { transform: rotate(-6deg) scale(1.08); }
+  .brand span b { color: var(--acc); }
+
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card {
+    background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--bdr); border-radius: 18px; padding: 20px; margin-bottom: 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
+    position: relative; overflow: hidden;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .card::before {
+    content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+    transform: skewX(-20deg); transition: left 0.65s ease; pointer-events: none;
+  }
+  .card:hover::before { left: 160%; }
+  .card:hover { border-color: rgba(255, 255, 255, 0.22); }
+
+  /* Sliding Navigation Bar */
+  .nav-bar {
+    position: relative; display: flex; background: var(--card);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--bdr); border-radius: 14px; padding: 5px;
+    margin-bottom: 16px; gap: 4px; overflow-x: auto;
+  }
+  .nav-pill {
+    position: absolute; top: 5px; bottom: 5px; left: 5px;
+    background: var(--acc); border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.38);
+    transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 0;
+  }
+  .nav-tab {
+    position: relative; z-index: 1; flex: 1; min-width: max-content;
+    background: transparent !important; border: none !important; box-shadow: none !important;
+    color: var(--mut); font-weight: 700; font-size: 13px; padding: 10px 14px;
+    border-radius: 10px; cursor: pointer; transition: color 0.25s ease;
+    min-height: 42px;
+  }
+  .nav-tab.active { color: #ffffff; }
+
+  /* Workspace View Transition */
+  .view-panel { animation: panelEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes panelEnter {
+    0% { opacity: 0; transform: translateY(12px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Controls & Inputs */
+  h3 { margin: 0 0 6px 0; font-size: 15.5px; display: flex; align-items: center; gap: 8px; }
+  p, li { font-size: 13px; color: var(--mut); line-height: 1.55; }
+  p { margin: 0 0 12px 0; }
+  button {
+    background: var(--sec); color: var(--fg); border: 1px solid var(--bdr); border-radius: 10px;
+    padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 13px; min-height: 40px;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s, background 0.2s;
+  }
+  button:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  button:active { transform: scale(0.95); }
+  .primary { background: var(--acc); color: #fff; border-color: transparent; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); }
+
+  select, input[type="text"], input[type="number"] {
+    background: var(--in); color: var(--fg); border: 1px solid var(--bdr);
+    border-radius: 10px; padding: 8px 11px; font-size: 13px; min-height: 40px; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18); }
+  input[type="range"] { accent-color: var(--acc); cursor: pointer; width: 100%; }
+
+  .pill { background: var(--in); border: 1px solid var(--bdr); padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--acc); }
+
+  /* Collapsible Code Drawer */
+  .code-drawer {
+    max-height: 0; opacity: 0; overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, margin-top 0.3s ease;
+  }
+  .code-drawer.open { max-height: 420px; opacity: 1; margin-top: 12px; }
+  pre {
+    background: var(--in); padding: 13px; border-radius: 12px; font-family: Consolas, monospace;
+    font-size: 11.5px; overflow-x: auto; border: 1px solid var(--bdr); margin: 0; line-height: 1.45;
+  }
+
+  /* Dropzone & Page Cards */
+  .drop {
+    border: 2px dashed var(--bdr); border-radius: 14px; padding: 26px 16px; text-align: center;
+    cursor: pointer; transition: 0.25s; background: rgba(255,255,255,0.02);
+  }
+  .drop:hover { border-color: var(--acc); background: rgba(14, 165, 233, 0.08); transform: scale(1.005); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; margin-top: 16px; }
+  .thumb {
+    background: var(--in); border-radius: 12px; padding: 8px; text-align: center;
+    border: 1px solid var(--bdr); position: relative; cursor: grab;
+    animation: cardPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  @keyframes cardPop { 0% { opacity: 0; transform: scale(0.84) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+  .thumb.drag-over { border: 2px dashed var(--acc); transform: scale(1.03); }
+  .thumb img { width: 100%; height: 135px; object-fit: contain; background: #fff; border-radius: 7px; pointer-events: none; }
+  .name-in { width: 100%; margin-top: 7px; padding: 6px !important; font-size: 12px !important; min-height: 34px !important; text-align: center; }
+  .card-acts { position: absolute; top: 6px; right: 6px; left: 6px; display: flex; justify-content: space-between; pointer-events: none; }
+  .act-grp { display: flex; gap: 4px; pointer-events: auto; }
+  .mini-btn {
+    background: rgba(15, 23, 42, 0.82); color: #fff; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 7px; width: 28px; height: 28px; min-height: 28px; padding: 0; font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .empty-state {
+    grid-column: 1 / -1; text-align: center; padding: 18px; color: var(--mut); font-size: 12.5px;
+    border: 1px dashed var(--bdr); border-radius: 12px;
+  }
+
+  /* Help Tabs & Settings Grid */
+  .help-tabs { display: flex; gap: 8px; margin: 10px 0 12px; }
+  .help-tab { padding: 6px 12px; min-height: 34px; font-size: 12px; }
+  .help-tab.active { background: var(--acc); color: #fff; border-color: transparent; }
+  .tip-box {
+    background: var(--in); border-left: 3px solid var(--acc); border-radius: 8px;
+    padding: 10px 12px; margin-top: 12px; font-size: 12.5px; color: var(--mut);
+  }
+  .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-top: 10px; }
+  .set-grid label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--mut); }
+
+  /* Toast Notification */
+  #toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: rgba(15, 23, 42, 0.92); color: #fff; border: 1px solid rgba(56, 189, 248, 0.4);
+    backdrop-filter: blur(12px); padding: 11px 20px; border-radius: 99px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.4); z-index: 9000; opacity: 0; pointer-events: none;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  .footer { text-align: center; font-size: 12px; color: var(--mut); margin-top: 18px; opacity: 0.85; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .hdr { justify-content: space-between; }
+    .nav-tab { font-size: 12px; padding: 9px 10px; }
+  }
+  @media print {
+    body { background: #fff !important; padding: 0; }
+    #bgLayer, #dimLayer, .orb, #dv-splash, #toast, .no-print { display: none !important; }
+    .print-page { page-break-after: always; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .print-page:last-child { page-break-after: auto; }
+    .print-page img { max-width: 100%; max-height: 100%; object-fit: var(--fit); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Ambient Background Layers -->
+<div id="bgLayer"></div>
+<div id="dimLayer"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- Startup Cyber-Blue Splash Screen -->
+<div id="dv-splash" title="Click anywhere to bypass boot sequence">
+  <canvas id="dv-matrix-canvas"></canvas>
+  <div class="dv-scanlines"></div>
+
+  <div class="dv-hud-box">
+    <div class="dv-sys-tag">// SECURE LOCAL SANDBOX //</div>
+
+    <div class="dv-emblem-wrap">
+      <div class="dv-radar-ring"></div>
+      <div class="dv-radar-ring-inner"></div>
+      <!-- Exact DocVault Emblem matching brand logo -->
+      <svg class="dv-vault-svg" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M30 12h44l20 20v36c0 30-32 49-34 51-2-2-32-21-34-51V16c0-2.2 1.8-4 4-4z" fill="#f8fafc" stroke="#0f294a" stroke-width="6"/>
+        <path d="M74 12v20h20z" fill="#0ea5e9" stroke="#0f294a" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M22 56h12v24H22z" fill="#38bdf8" stroke="#0f294a" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="60" cy="68" r="27" fill="#0284c7" stroke="#0f294a" stroke-width="6"/>
+        <circle cx="60" cy="68" r="18" fill="#38bdf8" stroke="#0f294a" stroke-width="4"/>
+        <circle cx="60" cy="68" r="7" fill="#f8fafc" stroke="#0f294a" stroke-width="4"/>
+        <path d="M60 50v11M60 75v11M42 68h11M67 68h11M47 55l8 8M65 73l8 8M73 55l-8 8M55 73l-8 8" stroke="#0f294a" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <h1 class="dv-glitch-title" data-text="DOCVAULT">DOCVAULT</h1>
+    <div class="dv-sub-version">SYS.KERNEL v2.6 // ZERO-CLOUD ENCLAVE</div>
+
+    <div class="dv-terminal" id="dv-terminal"></div>
+
+    <div class="dv-progress-track">
+      <div class="dv-progress-fill" id="dv-progress-fill"></div>
+    </div>
+
+    <div class="dv-skip-hint">[ CLICK ANYWHERE TO BYPASS ]</div>
+  </div>
+</div>
+
+<!-- Toast Alert -->
+<div id="toast"></div>
+
+<div class="wrap no-print">
+  <!-- Top Header -->
+  <div class="hdr">
+    <div class="brand">
+      <svg viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M30 12h44l20 20v36c0 30-32 49-34 51-2-2-32-21-34-51V16c0-2.2 1.8-4 4-4z" fill="#f8fafc" stroke="#0f294a" stroke-width="6"/>
+        <path d="M74 12v20h20z" fill="#0ea5e9" stroke="#0f294a" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M22 56h12v24H22z" fill="#38bdf8" stroke="#0f294a" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="60" cy="68" r="27" fill="#0284c7" stroke="#0f294a" stroke-width="6"/>
+        <circle cx="60" cy="68" r="18" fill="#38bdf8" stroke="#0f294a" stroke-width="4"/>
+        <circle cx="60" cy="68" r="7" fill="#f8fafc" stroke="#0f294a" stroke-width="4"/>
+        <path d="M60 50v11M60 75v11M42 68h11M67 68h11M47 55l8 8M65 73l8 8M73 55l-8 8M55 73l-8 8" stroke="#0f294a" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>Doc<b>Vault</b></span>
+    </div>
+    <div class="row">
+      <button onclick="togglePanel('helpPanel')">❓ Help</button>
+      <button onclick="togglePanel('setPanel')">⚙ Settings</button>
+      <button onclick="toggleTheme()" id="thmBtn">☀ Light</button>
+    </div>
+  </div>
+
+  <!-- Sliding Workspace Switcher -->
+  <div class="nav-bar" id="navBar">
+    <div class="nav-pill" id="navPill"></div>
+    <button class="nav-tab active" data-tab="desktopView" onclick="switchTab(this)">💻 Code Workspace</button>
+    <button class="nav-tab" data-tab="mobileView" onclick="switchTab(this)">📱 Code Workspace (Mobile) *Alpha*</button>
+    <button class="nav-tab" data-tab="makerView" onclick="switchTab(this)">📚 PDF Maker</button>
+  </div>
+
+  <!-- Beginner-Friendly Help Panel -->
+  <div class="card hidden view-panel" id="helpPanel">
+    <div class="row">
+      <h3>❓ Simple Step-by-Step Guide</h3>
+      <button onclick="togglePanel('helpPanel')">Close</button>
+    </div>
+    <div class="help-tabs">
+      <button class="help-tab active" id="hDeskBtn" onclick="switchHelp('desk')">💻 Computer Guide</button>
+      <button class="help-tab" id="hMobBtn" onclick="switchHelp('mob')">📱 Phone / Tablet Guide</button>
+    </div>
+    <div id="helpDesk">
+      <ol style="margin:0 0 0 18px; padding:0">
+        <li><b>Open & Zoom In:</b> Open your Google Drive PDF and click the <b>+ (Zoom in)</b> button until the text looks sharp (around <b>150%–200%</b>).</li>
+        <li><b>Copy the Script:</b> In <b>Code Workspace</b>, type your <b>File Name</b> and <b>Total Pages</b>, then click <b>📋 Copy Script</b>.</li>
+        <li><b>Paste in Console:</b> On the Google Drive tab, press <b>F12</b> → click <b>Console</b> → type <code>allow pasting</code> and press Enter → paste the script and press Enter.</li>
+        <li><b>Let It Capture:</b> Watch it auto-scroll (or gently scroll down manually). Every page saves automatically to your Downloads folder!</li>
+        <li><b>Make Your PDF:</b> Switch to <b>PDF Maker</b>, drop in your saved images, rename or reorder pages if needed, and click <b>🖨 Save PDF</b>.</li>
+      </ol>
+      <div class="tip-box">
+        <b>Quick Fix:</b> If Chrome asks <i>"Allow multiple downloads?"</i> at the top-left of your screen, click <b>Allow</b> so pages 2 and up don't get blocked.
+      </div>
+    </div>
+    <div id="helpMob" class="hidden">
+      <ol style="margin:0 0 0 18px; padding:0">
+        <li><b>Copy Mobile Bookmarklet:</b> Open <b>Code Workspace (Mobile)</b>, set your <b>File Name</b> and <b>Total Pages</b>, and tap <b>📋 Copy Mobile Code</b>.</li>
+        <li><b>Create a Bookmark:</b> Open your Google Drive PDF in Chrome/Safari (turn on <b>Desktop Site</b> in your browser menu and zoom in), bookmark the page, then edit that bookmark and paste the copied code into its <b>URL / Address</b> box.</li>
+        <li><b>Run on the PDF:</b> While viewing the Google Drive PDF, tap your address bar, type the bookmark's name, and tap it—a floating badge will appear and save each page as you scroll!</li>
+        <li><b>Merge on Phone:</b> Come back to <b>PDF Maker</b>, tap the upload box to select your downloaded photos, use <b>◀ / ▶</b> to arrange them, and tap <b>🖨 Save PDF</b>.</li>
+      </ol>
+      <div class="tip-box">
+        <b>Phone Tip:</b> Always switch your mobile browser to <b>Desktop Site</b> before opening Google Drive so high-resolution pages load properly.
+      </div>
+    </div>
+  </div>
+
+  <!-- Appearance & Custom Wallpaper Settings -->
+  <div class="card hidden view-panel" id="setPanel">
+    <div class="row">
+      <h3>⚙ Appearance, Wallpaper & Blur</h3>
+      <button onclick="togglePanel('setPanel')">Done</button>
+    </div>
+    <div class="set-grid">
+      <div>
+        <label>Gradient Theme</label>
+        <select id="bgSel" onchange="setGradient(this.value)" style="width:100%">
+          <option value="radial-gradient(circle at top left, #1e1b4b, #090a0f 65%)">Midnight Indigo</option>
+          <option value="radial-gradient(circle at top left, #0c4a6e, #090d16 65%)">Deep Ocean</option>
+          <option value="radial-gradient(circle at top left, #064e3b, #090d12 65%)">Emerald Aurora</option>
+          <option value="radial-gradient(circle at top left, #4c0519, #0c0a0f 65%)">Crimson Dusk</option>
+          <option value="linear-gradient(135deg, #18181b, #09090b)">Carbon Slate</option>
+        </select>
+      </div>
+      <div>
+        <label>Accent Color</label>
+        <select id="accSel" onchange="setAcc(this.value)" style="width:100%">
+          <option value="#0ea5e9">Vault Blue</option>
+          <option value="#6366f1">Indigo</option>
+          <option value="#10b981">Emerald</option>
+          <option value="#f43f5e">Rose</option>
+          <option value="#f59e0b">Amber</option>
+        </select>
+      </div>
+      <div>
+        <label>Custom Background Image</label>
+        <div class="row" style="flex-wrap:nowrap">
+          <button onclick="$('wallIn').click()" style="flex:1">🖼 Upload Photo</button>
+          <button onclick="clearWallpaper()" title="Remove custom wallpaper">✕</button>
+          <input type="file" id="wallIn" accept="image/*" class="hidden" onchange="uploadWallpaper(this.files[0]); this.value='';">
+        </div>
+      </div>
+      <div>
+        <label>Background Blur: <span id="blurVal">0px</span></label>
+        <input type="range" id="blurRange" min="0" max="30" value="0" oninput="setBlur(this.value)">
+      </div>
+      <div>
+        <label>Background Dim: <span id="dimVal">35%</span></label>
+        <input type="range" id="dimRange" min="0" max="75" value="35" oninput="setDim(this.value)">
+      </div>
+      <div>
+        <label>PDF Page Scaling</label>
+        <select id="fitSel" onchange="setFit(this.value)" style="width:100%">
+          <option value="contain">Fit Entire Page</option>
+          <option value="cover">Fill Page Width</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 1: Desktop Code Workspace -->
+  <div id="desktopView" class="view-panel">
+    <div class="card">
+      <div class="row">
+        <h3>💻 Desktop Capture Workspace</h3>
+        <div class="row">
+          <input type="text" id="filePrefix" value="DocVault_Page" placeholder="File Name" title="Base filename" style="width:130px" oninput="syncPrefix('filePrefix')">
+          <input type="number" id="totalPages" value="6" min="1" max="1000" title="Total pages" style="width:72px" oninput="syncPages('totalPages')">
+          <input type="number" id="minW" value="500" min="200" max="3000" title="Min image width (px)" style="width:76px" oninput="updateAllCode()">
+        </div>
+      </div>
+      <p>Set your <b>File Name</b> and <b>Total Pages</b>, copy the script, and paste it into your Google Drive tab's Console (<b>F12 → Console</b>).</p>
+      <div class="row" style="margin-top:8px">
+        <label style="font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer">
+          <input type="checkbox" id="autoScrollChk" checked onchange="updateAllCode()" style="width:17px; height:17px"> Smart Auto-Scroll
+        </label>
+        <div class="row">
+          <button onclick="toggleDrawer('deskDrawer', this)">👁 Show Code</button>
+          <button class="primary" onclick="copyText('codeBox', 'Desktop script copied!')">📋 Copy Script</button>
+        </div>
+      </div>
+      <div class="code-drawer" id="deskDrawer">
+        <pre id="codeBox"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: Mobile Code Workspace -->
+  <div id="mobileView" class="view-panel hidden">
+    <div class="card">
+      <div class="row">
+        <h3>📱 Mobile Capture Workspace</h3>
+        <span class="pill">Bookmarklet Mode</span>
+      </div>
+      <p>Phones don't have an F12 Console—instead, copy this <b>Mobile Bookmarklet</b>, save it as a browser bookmark, and tap it while viewing your Google Drive PDF in <b>Desktop Site</b> mode.</p>
+      <div class="row" style="margin-bottom:10px">
+        <input type="text" id="mobPrefix" value="DocVault_Page" placeholder="File Name" style="flex:1; min-width:120px" oninput="syncPrefix('mobPrefix')">
+        <input type="number" id="mobPages" value="6" min="1" max="1000" style="width:85px" oninput="syncPages('mobPages')">
+      </div>
+      <div class="row">
+        <button onclick="toggleDrawer('mobDrawer', this)">👁 Show Code</button>
+        <button class="primary" onclick="copyText('mobCodeBox', 'Mobile bookmarklet copied!')">📋 Copy Mobile Code</button>
+      </div>
+      <div class="code-drawer" id="mobDrawer">
+        <pre id="mobCodeBox"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: PDF Maker -->
+  <div id="makerView" class="view-panel hidden">
+    <div class="card">
+      <div class="row">
+        <h3>📚 PDF Maker & Page Renamer</h3>
+        <div class="row">
+          <span class="pill" id="countPill">📄 0 / 6</span>
+          <input type="text" id="pdfTitle" value="DocVault_Export" placeholder="Final PDF Name" title="Filename used when saving" style="width:145px">
+        </div>
+      </div>
+      <p>Upload your captured images below. <b>Rename any page</b> directly, reorder with <b>◀ / ▶</b> (or drag & drop), and export as individual renamed PNGs or one combined PDF.</p>
+      <div class="row" style="margin-bottom:12px">
+        <button onclick="downloadAllPngs()" title="Download all renamed PNGs">⬇ Download Renamed PNGs</button>
+        <div class="row">
+          <button onclick="pages=[]; renderGrid(); showToast('Cleared all pages');">Clear</button>
+          <button class="primary" onclick="exportPdf()">🖨 Save PDF</button>
+        </div>
+      </div>
+      <div class="drop" onclick="$('fileIn').click()" ondragover="event.preventDefault()" ondrop="event.preventDefault(); loadFiles(event.dataTransfer.files);">
+        <b>📄 Tap to select or drag & drop your page images here</b>
+        <input type="file" id="fileIn" multiple accept="image/*" class="hidden" onchange="loadFiles(this.files); this.value='';">
+      </div>
+      <div class="grid" id="previewGrid"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+      © 2026 <b>lxnblus</b>. All rights reserved. • Made with love &lt;3
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let pages = [], dragIdx = null, toastTimer = null;
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  (function initCyberSplash() {
+    const splash = $('dv-splash');
+    const canvas = $('dv-matrix-canvas');
+    const term = $('dv-terminal');
+    const bar = $('dv-progress-fill');
+    if (!splash || !canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+    const chars = '01ABCDEF0123456789<>/{}[]#%';
+    const fontSize = 14;
+    let columns = Math.floor(width / fontSize);
+    let drops = Array(columns).fill(1);
+
+    function onResize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      columns = Math.floor(width / fontSize);
+      drops = Array(columns).fill(1);
+    }
+    window.addEventListener('resize', onResize);
+
+    let animId;
+    function drawBlueRain() {
+      ctx.fillStyle = 'rgba(2, 6, 17, 0.14)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.font = fontSize + 'px monospace';
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillStyle = Math.random() > 0.85 ? '#00e5ff' : '#1d4ed8';
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+      animId = requestAnimationFrame(drawBlueRain);
+    }
+    drawBlueRain();
+
+    const logs = [
+      { text: '> INITIALIZING LOCAL MEMORY VAULT...', status: '[OK]', pct: 28, delay: 180 },
+      { text: '> MOUNTING CLIENT-SIDE PDF ENGINE...', status: '[OK]', pct: 62, delay: 560 },
+      { text: '> VERIFYING ZERO-UPLOAD ISOLATION...', status: '[LOCKED]', pct: 88, delay: 960 },
+      { text: '> WORKSPACE DECRYPTED. READY.', status: '[LIVE]', pct: 100, delay: 1350 }
+    ];
+
+    logs.forEach((step) => {
+      setTimeout(() => {
+        if (!term) return;
+        const line = document.createElement('span');
+        line.className = 'dv-term-line';
+        line.innerHTML = `${step.text} <span class="dv-term-ok">${step.status}</span>`;
+        term.appendChild(line);
+        if (bar) bar.style.width = step.pct + '%';
+      }, step.delay);
+    });
+
+    let dismissed = false;
+    function dismissSplash() {
+      if (dismissed) return;
+      dismissed = true;
+      splash.classList.add('dv-hidden');
+      window.removeEventListener('resize', onResize);
+      setTimeout(() => {
+        cancelAnimationFrame(animId);
+        splash.remove();
+      }, 700);
+    }
+
+    splash.addEventListener('click', dismissSplash);
+    setTimeout(dismissSplash, 2150);
+  })();
+
+  function cleanName(str, fallback = 'DocVault_Page') {
+    return (str.trim() || fallback).replace(/[\\/:*?"<>|]/g, '_');
+  }
+
+  function syncPrefix(sourceId) {
+    const raw = $(sourceId).value;
+    const val = cleanName(raw, 'DocVault_Page');
+    if (sourceId !== 'filePrefix') $('filePrefix').value = raw;
+    if (sourceId !== 'mobPrefix') $('mobPrefix').value = raw;
+    $('pdfTitle').value = val;
+    updateAllCode();
+  }
+
+  function syncPages(sourceId) {
+    const val = Math.max(1, parseInt($(sourceId).value) || 6);
+    if (sourceId !== 'totalPages') $('totalPages').value = val;
+    if (sourceId !== 'mobPages') $('mobPages').value = val;
+    updateAllCode();
+    renderGrid();
+  }
+
+  function positionNavPill(btn) {
+    if (!btn) return;
+    const pill = $('navPill');
+    pill.style.width = btn.offsetWidth + 'px';
+    pill.style.transform = `translateX(${btn.offsetLeft - 5}px)`;
+  }
+
+  function switchTab(btn) {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    positionNavPill(btn);
+
+    ['desktopView', 'mobileView', 'makerView'].forEach(id => $(id).classList.add('hidden'));
+    const target = $(btn.dataset.tab);
+    target.classList.remove('hidden');
+    target.style.animation = 'none';
+    target.offsetHeight;
+    target.style.animation = null;
+  }
+
+  function toggleDrawer(drawerId, btn) {
+    const isOpen = $(drawerId).classList.toggle('open');
+    btn.textContent = isOpen ? '🙈 Hide Code' : '👁 Show Code';
+  }
+
+  function togglePanel(id) { $(id).classList.toggle('hidden'); }
+
+  function switchHelp(mode) {
+    $('helpDesk').classList.toggle('hidden', mode !== 'desk');
+    $('helpMob').classList.toggle('hidden', mode !== 'mob');
+    $('hDeskBtn').classList.toggle('active', mode === 'desk');
+    $('hMobBtn').classList.toggle('active', mode === 'mob');
+  }
+
+  function updateAllCode() {
+    const p = cleanName($('filePrefix').value, 'DocVault_Page');
+    const t = Math.max(1, parseInt($('totalPages').value) || 6);
+    const w = Math.max(100, parseInt($('minW').value) || 500);
+    const scroll = $('autoScrollChk').checked;
+
+    const scrollSnippet = scroll ? `
+  const imgs = [...document.querySelectorAll('img')].filter(i => i.src.startsWith('blob:') && i.naturalWidth > ${w});
+  if (imgs.length) {
+    const last = imgs[imgs.length - 1];
+    last.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    let el = last.parentElement;
+    while (el) {
+      if (el.scrollHeight > el.clientHeight + 50) { el.scrollBy(0, 650); el.dispatchEvent(new WheelEvent('wheel', { deltaY: 650, bubbles: true })); }
+      el = el.parentElement;
+    }
+  }` : '';
+
+    $('codeBox').textContent = `const seen = new Set(), maxPages = ${t}, q = [];
+setInterval(() => { if (q.length) q.shift()(); }, 250);
+function sigOf(ctx, w, h) {
+  const px = ctx.getImageData(0, 0, w, h).data;
+  let hash = px.length;
+  for (let i = 0; i < px.length; i += 4096) hash = ((hash << 5) - hash + px[i]) | 0;
+  return w + 'x' + h + '_' + hash;
+}
+const timer = setInterval(() => {
+  document.querySelectorAll('img').forEach(img => {
+    if (seen.size < maxPages && img.src.startsWith('blob:') && img.complete && img.naturalWidth > ${w}) {
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+      const sig = sigOf(ctx, c.width, c.height);
+      if (!seen.has(sig)) {
+        seen.add(sig); const idx = seen.size, d = c.toDataURL('image/png');
+        q.push(() => { const a = document.createElement('a'); a.href = d; a.download = '${p}_' + idx + '.png'; a.click(); });
+        console.log('Queued ${p}_' + idx + '.png (' + idx + '/' + maxPages + ')');
+        if (seen.size >= maxPages) { clearInterval(timer); console.log('Done! All pages captured.'); }
+      }
+    }
+  });${scrollSnippet}
+}, 1100);`;
+
+    $('mobCodeBox').textContent = `javascript:(function(){const seen=new Set(),max=${t},q=[],b=document.createElement('div');b.style='position:fixed;bottom:16px;right:16px;z-index:999999;background:#0f172a;color:#38bdf8;padding:10px 16px;border-radius:99px;font:bold 13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)';b.textContent='DocVault: 0/'+max;document.body.appendChild(b);setInterval(()=>{if(q.length)q.shift()();},260);const tm=setInterval(()=>{document.querySelectorAll('img').forEach(img=>{if(seen.size<max&&img.src.startsWith('blob:')&&img.complete&&img.naturalWidth>350){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const px=ctx.getImageData(0,0,c.width,c.height).data;let h=px.length;for(let i=0;i<px.length;i+=4096)h=((h<<5)-h+px[i])|0;const s=c.width+'x'+c.height+'_'+h;if(!seen.has(s)){seen.add(s);const idx=seen.size,d=c.toDataURL('image/png');q.push(()=>{const a=document.createElement('a');a.href=d;a.download='${p}_'+idx+'.png';a.click();});b.textContent='DocVault: '+idx+'/'+max;if(seen.size>=max){clearInterval(tm);b.textContent='DocVault: Done!';setTimeout(()=>b.remove(),3000);}}}})},900);})();`;
+  }
+
+  function copyText(boxId, label) {
+    navigator.clipboard.writeText($(boxId).textContent)
+      .then(() => showToast('✔ ' + label))
+      .catch(() => showToast('⚠ Clipboard blocked—copy manually'));
+  }
+
+  function loadFiles(list) {
+    const files = Array.from(list).filter(f => f.type.startsWith('image/'));
+    if (!files.length) return showToast('Please select image files');
+    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).forEach(f => {
+      const r = new FileReader();
+      r.onload = e => {
+        pages.push({ name: f.name.replace(/\.[^/.]+$/, ''), src: e.target.result });
+        renderGrid();
+      };
+      r.readAsDataURL(f);
+    });
+    showToast(`Added ${files.length} page(s) to PDF Maker`);
+  }
+
+  function movePage(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= pages.length) return;
+    [pages[idx], pages[target]] = [pages[target], pages[idx]];
+    renderGrid();
+  }
+
+  function downloadSingle(idx) {
+    const p = pages[idx];
+    const fname = cleanName(p.name, `Page_${idx + 1}`) + '.png';
+    const a = document.createElement('a');
+    a.href = p.src;
+    a.download = fname;
+    a.click();
+    showToast('Downloaded ' + fname);
+  }
+
+  function downloadAllPngs() {
+    if (!pages.length) return showToast('Add page images first!');
+    pages.forEach((_, idx) => setTimeout(() => downloadSingle(idx), idx * 280));
+  }
+
+  function dropCard(e, idx) {
+    e.preventDefault();
+    if (dragIdx === null || dragIdx === idx) return;
+    const [m] = pages.splice(dragIdx, 1);
+    pages.splice(idx, 0, m);
+    dragIdx = null;
+    renderGrid();
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderGrid() {
+    $('countPill').textContent = `📄 ${pages.length} / ${parseInt($('totalPages').value) || 6}`;
+    if (!pages.length) {
+      $('previewGrid').innerHTML = `<div class="empty-state">No pages loaded yet. Upload your captured PNGs above to arrange and export.</div>`;
+      return;
+    }
+    $('previewGrid').innerHTML = pages.map((p, i) => `
+      <div class="thumb" style="animation-delay:${Math.min(i * 0.04, 0.4)}s" draggable="true" ondragstart="dragIdx=${i}" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="this.classList.remove('drag-over'); dropCard(event, ${i})">
+        <div class="card-acts">
+          <div class="act-grp">
+            <button class="mini-btn" onclick="movePage(${i}, -1)" title="Move Left">◀</button>
+            <button class="mini-btn" onclick="movePage(${i}, 1)" title="Move Right">▶</button>
+          </div>
+          <div class="act-grp">
+            <button class="mini-btn" onclick="downloadSingle(${i})" title="Download renamed PNG">⬇</button>
+            <button class="mini-btn" onclick="pages.splice(${i}, 1); renderGrid()" title="Remove">✕</button>
+          </div>
+        </div>
+        <img src="${p.src}">
+        <input class="name-in" value="${escHtml(p.name)}" onfocus="this.parentElement.draggable=false" onblur="this.parentElement.draggable=true" oninput="pages[${i}].name=this.value" title="Click to rename file">
+      </div>`).join('');
+  }
+
+  function exportPdf() {
+    if (!pages.length) return showToast('Add page images first!');
+    const orig = document.title;
+    const customTitle = cleanName($('pdfTitle').value, 'DocVault_Export');
+    document.title = customTitle;
+    $('printArea').innerHTML = pages.map(p => `<div class="print-page"><img src="${p.src}"></div>`).join('');
+    window.onafterprint = () => {
+      document.title = orig;
+      $('printArea').innerHTML = '';
+    };
+    setTimeout(() => window.print(), 200);
+  }
+
+  /* Appearance & Wallpaper Controls */
+  function toggleTheme() {
+    const l = document.body.classList.toggle('light');
+    $('thmBtn').textContent = l ? '🌙 Dark' : '☀ Light';
+    savePrefs();
+  }
+  function setGradient(val) { document.documentElement.style.setProperty('--bg', val); savePrefs(); }
+  function setAcc(val) {
+    document.documentElement.style.setProperty('--acc', val);
+    savePrefs();
+  }
+  function setFit(val) { document.documentElement.style.setProperty('--fit', val); savePrefs(); }
+
+  function setBlur(px) {
+    $('blurVal').textContent = px + 'px';
+    $('blurRange').value = px;
+    document.documentElement.style.setProperty('--blur', px + 'px');
+    savePrefs();
+  }
+  function setDim(pct) {
+    $('dimVal').textContent = pct + '%';
+    $('dimRange').value = pct;
+    document.documentElement.style.setProperty('--dim', (pct / 100).toFixed(2));
+    savePrefs();
+  }
+
+  function uploadWallpaper(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const maxDim = 1600;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        c.width = img.width * scale; c.height = img.height * scale;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const compressed = c.toDataURL('image/jpeg', 0.82);
+        $('bgLayer').style.backgroundImage = `url(${compressed})`;
+        try { localStorage.setItem('dv_wall', compressed); } catch (err) { showToast('Wallpaper applied (too large to save permanently)'); return; }
+        if (parseInt($('blurRange').value) === 0) setBlur(8);
+        showToast('Custom wallpaper applied!');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearWallpaper() {
+    $('bgLayer').style.backgroundImage = 'none';
+    localStorage.removeItem('dv_wall');
+    setBlur(0);
+    showToast('Wallpaper cleared');
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem('dv_prefs', JSON.stringify({
+        light: document.body.classList.contains('light'),
+        bg: $('bgSel').value,
+        acc: $('accSel').value,
+        fit: $('fitSel').value,
+        blur: $('blurRange').value,
+        dim: $('dimRange').value
+      }));
+    } catch (e) {}
+  }
+
+  window.addEventListener('resize', () => {
+    positionNavPill(document.querySelector('.nav-tab.active'));
+  });
+
+  (function init() {
+    try {
+      const p = JSON.parse(localStorage.getItem('dv_prefs'));
+      if (p) {
+        if (p.light) { document.body.classList.add('light'); $('thmBtn').textContent = '🌙 Dark'; }
+        if (p.bg) { $('bgSel').value = p.bg; document.documentElement.style.setProperty('--bg', p.bg); }
+        if (p.acc) { $('accSel').value = p.acc; document.documentElement.style.setProperty('--acc', p.acc); }
+        if (p.fit) { $('fitSel').value = p.fit; document.documentElement.style.setProperty('--fit', p.fit); }
+        if (p.blur !== undefined) setBlur(p.blur);
+        if (p.dim !== undefined) setDim(p.dim);
+      }
+      const wall = localStorage.getItem('dv_wall');
+      if (wall) $('bgLayer').style.backgroundImage = `url(${wall})`;
+    } catch (e) {}
+    updateAllCode();
+    renderGrid();
+    const active = document.querySelector('.nav-tab.active');
+    positionNavPill(active);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => positionNavPill(document.querySelector('.nav-tab.active')));
+    }
+  })();
+</script>
+</body>
+</html>
