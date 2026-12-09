@@ -379,7 +379,7 @@
     max-height: 0; opacity: 0; overflow: hidden;
     transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, margin-top 0.3s ease;
   }
-  .code-drawer.open { max-height: 420px; opacity: 1; margin-top: 12px; }
+  .code-drawer.open { max-height: 460px; opacity: 1; margin-top: 12px; }
   pre {
     background: var(--in); padding: 13px; border-radius: 12px; font-family: Consolas, monospace;
     font-size: 11.5px; overflow-x: auto; border: 1px solid var(--bdr); margin: 0; line-height: 1.45;
@@ -471,7 +471,6 @@
     <div class="dv-emblem-wrap">
       <div class="dv-radar-ring"></div>
       <div class="dv-radar-ring-inner"></div>
-      <!-- Exact DocVault Emblem matching brand logo -->
       <svg class="dv-vault-svg" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M30 12h44l20 20v36c0 30-32 49-34 51-2-2-32-21-34-51V16c0-2.2 1.8-4 4-4z" fill="#f8fafc" stroke="#0f294a" stroke-width="6"/>
         <path d="M74 12v20h20z" fill="#0ea5e9" stroke="#0f294a" stroke-width="5" stroke-linejoin="round"/>
@@ -525,7 +524,7 @@
   <div class="nav-bar" id="navBar">
     <div class="nav-pill" id="navPill"></div>
     <button class="nav-tab active" data-tab="desktopView" onclick="switchTab(this)">💻 Code Workspace</button>
-    <button class="nav-tab" data-tab="mobileView" onclick="switchTab(this)">📱 Code Workspace (Mobile) *Alpha*</button>
+    <button class="nav-tab" data-tab="mobileView" onclick="switchTab(this)">📱 Code Workspace (Mobile)</button>
     <button class="nav-tab" data-tab="makerView" onclick="switchTab(this)">📚 PDF Maker</button>
   </div>
 
@@ -789,7 +788,7 @@
   })();
 
   function cleanName(str, fallback = 'DocVault_Page') {
-    return (str.trim() || fallback).replace(/[\\/:*?"<>|]/g, '_');
+    return (str.trim() || fallback).replace(/[\/:*?"<>|]/g, '_');
   }
 
   function syncPrefix(sourceId) {
@@ -850,42 +849,44 @@
     const scroll = $('autoScrollChk').checked;
 
     const scrollSnippet = scroll ? `
-  const imgs = [...document.querySelectorAll('img')].filter(i => i.src.startsWith('blob:') && i.naturalWidth > ${w});
-  if (imgs.length) {
-    const last = imgs[imgs.length - 1];
-    last.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    let el = last.parentElement;
-    while (el) {
-      if (el.scrollHeight > el.clientHeight + 50) { el.scrollBy(0, 650); el.dispatchEvent(new WheelEvent('wheel', { deltaY: 650, bubbles: true })); }
-      el = el.parentElement;
-    }
-  }` : '';
-
-    $('codeBox').textContent = `const seen = new Set(), maxPages = ${t}, q = [];
-setInterval(() => { if (q.length) q.shift()(); }, 250);
-function sigOf(ctx, w, h) {
-  const px = ctx.getImageData(0, 0, w, h).data;
-  let hash = px.length;
-  for (let i = 0; i < px.length; i += 4096) hash = ((hash << 5) - hash + px[i]) | 0;
-  return w + 'x' + h + '_' + hash;
-}
-const timer = setInterval(() => {
-  document.querySelectorAll('img').forEach(img => {
-    if (seen.size < maxPages && img.src.startsWith('blob:') && img.complete && img.naturalWidth > ${w}) {
-      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
-      const sig = sigOf(ctx, c.width, c.height);
-      if (!seen.has(sig)) {
-        seen.add(sig); const idx = seen.size, d = c.toDataURL('image/png');
-        q.push(() => { const a = document.createElement('a'); a.href = d; a.download = '${p}_' + idx + '.png'; a.click(); });
-        console.log('Queued ${p}_' + idx + '.png (' + idx + '/' + maxPages + ')');
-        if (seen.size >= maxPages) { clearInterval(timer); console.log('Done! All pages captured.'); }
+    const imgs = [...document.querySelectorAll('img')].filter(i => i.src.startsWith('blob:') && i.naturalWidth > ${w});
+    if (imgs.length) {
+      const last = imgs[imgs.length - 1];
+      last.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      let el = last.parentElement;
+      while (el) {
+        if (el.scrollHeight > el.clientHeight + 50) { el.scrollBy(0, 650); el.dispatchEvent(new WheelEvent('wheel', { deltaY: 650, bubbles: true })); }
+        el = el.parentElement;
       }
-    }
-  });${scrollSnippet}
-}, 1100);`;
+    }` : '';
 
-    $('mobCodeBox').textContent = `javascript:(function(){const seen=new Set(),max=${t},q=[],b=document.createElement('div');b.style='position:fixed;bottom:16px;right:16px;z-index:999999;background:#0f172a;color:#38bdf8;padding:10px 16px;border-radius:99px;font:bold 13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)';b.textContent='DocVault: 0/'+max;document.body.appendChild(b);setInterval(()=>{if(q.length)q.shift()();},260);const tm=setInterval(()=>{document.querySelectorAll('img').forEach(img=>{if(seen.size<max&&img.src.startsWith('blob:')&&img.complete&&img.naturalWidth>350){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const px=ctx.getImageData(0,0,c.width,c.height).data;let h=px.length;for(let i=0;i<px.length;i+=4096)h=((h<<5)-h+px[i])|0;const s=c.width+'x'+c.height+'_'+h;if(!seen.has(s)){seen.add(s);const idx=seen.size,d=c.toDataURL('image/png');q.push(()=>{const a=document.createElement('a');a.href=d;a.download='${p}_'+idx+'.png';a.click();});b.textContent='DocVault: '+idx+'/'+max;if(seen.size>=max){clearInterval(tm);b.textContent='DocVault: Done!';setTimeout(()=>b.remove(),3000);}}}})},900);})();`;
+    $('codeBox').textContent = `(() => {
+  const seen = new Set(), maxPages = ${t}, q = [];
+  const drain = setInterval(() => { if (q.length) q.shift()(); }, 250);
+  function sigOf(ctx, w, h) {
+    const px = ctx.getImageData(0, 0, w, h).data;
+    let hash = px.length;
+    for (let i = 0; i < px.length; i += 4096) hash = ((hash << 5) - hash + px[i]) | 0;
+    return w + 'x' + h + '_' + hash;
+  }
+  const timer = setInterval(() => {
+    document.querySelectorAll('img').forEach(img => {
+      if (seen.size < maxPages && img.src.startsWith('blob:') && img.complete && img.naturalWidth > ${w}) {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+        const sig = sigOf(ctx, c.width, c.height);
+        if (!seen.has(sig)) {
+          seen.add(sig); const idx = seen.size, d = c.toDataURL('image/png');
+          q.push(() => { const a = document.createElement('a'); a.href = d; a.download = '${p}_' + idx + '.png'; a.click(); });
+          console.log('Queued ${p}_' + idx + '.png (' + idx + '/' + maxPages + ')');
+          if (seen.size >= maxPages) { clearInterval(timer); setTimeout(() => clearInterval(drain), 1500); console.log('Done! All pages captured.'); }
+        }
+      }
+    });${scrollSnippet}
+  }, 1100);
+})();`;
+
+    $('mobCodeBox').textContent = `javascript:(function(){const seen=new Set(),max=${t},q=[],b=document.createElement('div');b.style='position:fixed;bottom:16px;right:16px;z-index:999999;background:#0f172a;color:#38bdf8;padding:10px 16px;border-radius:99px;font:bold 13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)';b.textContent='DocVault: 0/'+max;document.body.appendChild(b);const dr=setInterval(()=>{if(q.length)q.shift()();},260);const tm=setInterval(()=>{document.querySelectorAll('img').forEach(img=>{if(seen.size<max&&img.src.startsWith('blob:')&&img.complete&&img.naturalWidth>350){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const px=ctx.getImageData(0,0,c.width,c.height).data;let h=px.length;for(let i=0;i<px.length;i+=4096)h=((h<<5)-h+px[i])|0;const s=c.width+'x'+c.height+'_'+h;if(!seen.has(s)){seen.add(s);const idx=seen.size,d=c.toDataURL('image/png');q.push(()=>{const a=document.createElement('a');a.href=d;a.download='${p}_'+idx+'.png';a.click();});b.textContent='DocVault: '+idx+'/'+max;if(seen.size>=max){clearInterval(tm);setTimeout(()=>clearInterval(dr),1500);b.textContent='DocVault: Done!';setTimeout(()=>b.remove(),3000);}}}})},900);})();`;
   }
 
   function copyText(boxId, label) {
